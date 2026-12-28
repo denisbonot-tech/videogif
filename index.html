@@ -1,2 +1,1451 @@
-# videogif
-Application vidéo images
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animation renov - Générateur de GIF Avant/Après</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #1c1917;
+        }
+        /* Custom scrollbar pour une interface épurée */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e;
+        }
+        /* Animation pour les zones de drop */
+        .drop-zone-active {
+            border-color: #d97706 !important;
+            background-color: #fef3c7 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- En-tête -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 bg-stone-900 text-amber-400 rounded-xl flex items-center justify-center shadow-sm">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-semibold tracking-tight text-stone-900 leading-none">Animation renov</h1>
+                    <p class="text-xs text-stone-500 mt-0.5">Créez des GIFs Avant / Après professionnels</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <button id="btn-demo" class="inline-flex items-center px-3 py-2 text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
+                    <i data-lucide="sparkles" class="w-4 h-4 mr-1.5 text-amber-600"></i>
+                    <span>Charger un exemple</span>
+                </button>
+                <button id="btn-add-room-header" class="inline-flex items-center px-3 py-2 text-xs sm:text-sm font-medium text-white bg-stone-900 hover:bg-stone-800 rounded-xl shadow-sm transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4 mr-1.5"></i>
+                    <span class="hidden sm:inline">Ajouter une pièce</span>
+                    <span class="sm:hidden">Ajouter</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Colonne de gauche : Liste des pièces -->
+            <div class="lg:col-span-7 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-stone-500">
+                        Vos pièces (<span id="room-count">0</span>)
+                    </h2>
+                    <button id="btn-add-room-inline" class="text-sm font-medium text-amber-700 hover:text-amber-800 flex items-center transition-colors">
+                        <i data-lucide="plus-circle" class="w-4 h-4 mr-1"></i>
+                        Ajouter une pièce
+                    </button>
+                </div>
+
+                <!-- Conteneur des cartes de pièces -->
+                <div id="rooms-container" class="space-y-4">
+                    <!-- Les pièces seront injectées ici par JS -->
+                </div>
+
+                <!-- État vide -->
+                <div id="empty-state" class="hidden bg-white border-2 border-dashed border-stone-200 rounded-2xl p-10 text-center">
+                    <div class="w-14 h-14 bg-stone-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-stone-400">
+                        <i data-lucide="image-plus" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-base font-medium text-stone-900">Aucune pièce configurée</h3>
+                    <p class="text-sm text-stone-500 mt-1 max-w-sm mx-auto">Ajoutez une pièce pour importer vos photos Avant/Après ou testez immédiatement avec notre démo.</p>
+                    <div class="mt-6 flex flex-wrap justify-center gap-3">
+                        <button onclick="addRoom('Cuisine')" class="px-4 py-2 bg-stone-900 text-white text-sm font-medium rounded-xl hover:bg-stone-800 transition-colors">
+                            + Ajouter une pièce
+                        </button>
+                        <button onclick="loadDemo()" class="px-4 py-2 bg-amber-50 text-amber-800 text-sm font-medium rounded-xl hover:bg-amber-100 transition-colors">
+                            Charger un exemple
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonne de droite : Aperçu et Paramètres -->
+            <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+                
+                <!-- Carte d'aperçu en temps réel -->
+                <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 border-b border-stone-100 flex items-center justify-between bg-stone-50/50">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" id="preview-status-dot"></span>
+                            <span class="text-sm font-medium text-stone-800">Aperçu en temps réel</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <button id="btn-play-pause" class="p-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 transition-colors" title="Lecture / Pause">
+                                <i data-lucide="pause" class="w-4 h-4" id="icon-play-pause"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Zone du canvas d'aperçu -->
+                    <div class="p-4 bg-stone-100/80 flex items-center justify-center min-h-[260px]">
+                        <div class="relative rounded-xl overflow-hidden shadow-md bg-stone-200 max-w-full flex items-center justify-center">
+                            <canvas id="preview-canvas" class="block max-w-full max-h-[340px] object-contain"></canvas>
+                            <div id="preview-placeholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-stone-500 p-4 text-center bg-stone-100">
+                                <i data-lucide="film" class="w-8 h-8 mb-2 opacity-40"></i>
+                                <span class="text-xs">Ajoutez des photos ou chargez l'exemple pour voir l'aperçu</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Indicateur de progression de l'aperçu -->
+                    <div class="px-4 py-2.5 bg-white border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+                        <span id="preview-label">En attente d'images...</span>
+                        <span id="preview-format-badge" class="px-2 py-0.5 bg-stone-100 rounded-md font-medium text-stone-600">640×480</span>
+                    </div>
+                </div>
+
+                <!-- Carte des paramètres -->
+                <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-5">
+                    <h3 class="text-sm font-semibold text-stone-900 flex items-center">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 mr-2 text-stone-500"></i>
+                        Paramètres de l'animation
+                    </h3>
+
+                    <!-- Format / Résolution -->
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-2">Résolution de sortie</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-format="640x480" class="format-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-900 bg-stone-900 text-white transition-all">
+                                640×480
+                            </button>
+                            <button type="button" data-format="800x600" class="format-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all">
+                                800×600
+                            </button>
+                            <button type="button" data-format="1080x1080" class="format-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all">
+                                1080×1080
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Effet de transition -->
+                    <div>
+                        <label class="block text-xs font-medium text-stone-600 mb-2">Effet de transition</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-transition="crossfade" class="transition-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all">
+                                Fondu
+                            </button>
+                            <button type="button" data-transition="wipe" class="transition-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all">
+                                Balayage
+                            </button>
+                            <button type="button" data-transition="cut" class="transition-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-900 bg-stone-900 text-white transition-all">
+                                Coupure
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-1.5">Astuce : choisissez <strong>Coupure</strong> pour une suite de photos nettes sans effet de transition ni brillance.</p>
+                    </div>
+
+                    <!-- Durée d'affichage -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="duration-slider" class="text-xs font-medium text-stone-600">Durée d'affichage par photo</label>
+                            <span id="duration-value" class="text-xs font-semibold text-stone-900 bg-stone-100 px-2 py-0.5 rounded-md">1.5 s</span>
+                        </div>
+                        <input id="duration-slider" type="range" min="0.5" max="3.0" step="0.1" value="1.5" 
+                            class="w-full h-1.5 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-stone-900">
+                        <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+                            <span>0.5s (Rapide)</span>
+                            <span>3.0s (Lent)</span>
+                        </div>
+                    </div>
+
+                    <!-- Durée de la transition -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="trans-duration-slider" class="text-xs font-medium text-stone-600">Durée de la transition</label>
+                            <span id="trans-duration-value" class="text-xs font-semibold text-stone-900 bg-stone-100 px-2 py-0.5 rounded-md">0.7 s</span>
+                        </div>
+                        <input id="trans-duration-slider" type="range" min="0.2" max="2.0" step="0.1" value="0.7" 
+                            class="w-full h-1.5 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-stone-900">
+                        <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+                            <span>0.2s (Vive)</span>
+                            <span>2.0s (Douce)</span>
+                        </div>
+                    </div>
+
+                    <!-- Bandeau texte optionnel -->
+                    <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+                        <div>
+                            <span class="block text-xs font-medium text-stone-800">Bandeau texte</span>
+                            <span class="block text-[11px] text-stone-500">Incrustation "Pièce — AVANT / ÉTAPE / APRÈS"</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-overlay" class="sr-only peer" checked>
+                            <div class="w-10 h-5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-stone-900"></div>
+                        </label>
+                    </div>
+
+                    <!-- Bouton Générer le GIF -->
+                    <div class="pt-2 space-y-2">
+                        <button id="btn-generate" class="w-full py-3 px-4 bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center space-x-2">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Générer le GIF (Suite de photos)</span>
+                        </button>
+                        <button id="btn-export-photos" type="button" class="w-full py-2.5 px-4 bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-semibold rounded-xl transition-all flex items-center justify-center space-x-2">
+                            <i data-lucide="images" class="w-4 h-4 text-amber-600"></i>
+                            <span>Télécharger les photos (PNG)</span>
+                        </button>
+                    </div>
+
+                    <!-- Barre de progression -->
+                    <div id="progress-container" class="hidden space-y-2 pt-2">
+                        <div class="flex justify-between text-xs font-medium text-stone-600">
+                            <span id="progress-status">Encodage du GIF...</span>
+                            <span id="progress-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-stone-100 rounded-full h-2 overflow-hidden">
+                            <div id="progress-bar" class="bg-amber-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Résultat GIF généré -->
+                <div id="result-container" class="hidden bg-white rounded-2xl border border-emerald-200 shadow-sm p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-emerald-700">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <h3 class="text-sm font-semibold">Votre GIF est prêt !</h3>
+                        </div>
+                        <span id="gif-size-badge" class="text-xs font-medium text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md">-- Ko</span>
+                    </div>
+                    <div class="rounded-xl overflow-hidden border border-stone-200 bg-stone-100 flex justify-center">
+                        <img id="result-gif-img" src="" alt="GIF généré" class="max-w-full max-h-[300px] block object-contain">
+                    </div>
+                    <a id="btn-download-gif" href="#" download="animation-renov.gif" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm transition-colors flex items-center justify-center space-x-2">
+                        <i data-lucide="file-down" class="w-4 h-4"></i>
+                        <span>Télécharger le GIF</span>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Message box personnalisée (remplace alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-stone-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3 text-sm">
+            <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+         * 1. ENCODEUR GIF EN JAVASCRIPT PUR (Sans Web Worker, zéro erreur CORS)
+         * Palette locale Median Cut (~10 000 échantillons) + dithering Floyd-Steinberg
+         * doux (force 0.45, erreur plafonnée à ±24) pour préserver les détails des
+         * photos sans effets de brillance ni artefacts.
+         * ========================================================================= */
+        class SimpleGIFEncoder {
+            constructor(width, height) {
+                this.width = width;
+                this.height = height;
+                this.bytes = [];
+            }
+
+            // Génère une palette optimale de 256 couleurs propres à CHAQUE photo (Median Cut)
+            _buildLocalPalette(data, pixelCount) {
+                const samples = [];
+                // Échantillonnage dense (~10 000 pixels) pour une quantification fidèle aux vraies teintes
+                const step = Math.max(1, Math.floor(pixelCount / 10000));
+                for (let i = 0; i < pixelCount; i += step) {
+                    const p = i * 4;
+                    samples.push([data[p], data[p + 1], data[p + 2]]);
+                }
+
+                const boxes = [samples];
+                while (boxes.length < 256) {
+                    let bestIdx = -1;
+                    let bestRange = -1;
+                    let bestChannel = 0;
+
+                    for (let i = 0; i < boxes.length; i++) {
+                        const box = boxes[i];
+                        if (box.length < 2) continue;
+                        let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+                        for (let j = 0; j < box.length; j++) {
+                            const c = box[j];
+                            if (c[0] < minR) minR = c[0]; if (c[0] > maxR) maxR = c[0];
+                            if (c[1] < minG) minG = c[1]; if (c[1] > maxG) maxG = c[1];
+                            if (c[2] < minB) minB = c[2]; if (c[2] > maxB) maxB = c[2];
+                        }
+                        const rRange = maxR - minR;
+                        const gRange = maxG - minG;
+                        const bRange = maxB - minB;
+                        const maxRange = Math.max(rRange, gRange, bRange);
+                        if (maxRange > bestRange) {
+                            bestRange = maxRange;
+                            bestIdx = i;
+                            bestChannel = maxRange === rRange ? 0 : (maxRange === gRange ? 1 : 2);
+                        }
+                    }
+
+                    if (bestIdx === -1 || bestRange === 0) break;
+                    const box = boxes[bestIdx];
+                    box.sort((a, b) => a[bestChannel] - b[bestChannel]);
+                    const mid = Math.floor(box.length / 2);
+                    boxes.splice(bestIdx, 1, box.slice(0, mid), box.slice(mid));
+                }
+
+                const palette = new Uint8Array(256 * 3);
+                const paletteRGB = [];
+                for (let i = 0; i < 256; i++) {
+                    const box = boxes[i];
+                    if (box && box.length > 0) {
+                        let rSum = 0, gSum = 0, bSum = 0;
+                        for (let j = 0; j < box.length; j++) {
+                            rSum += box[j][0];
+                            gSum += box[j][1];
+                            bSum += box[j][2];
+                        }
+                        const r = Math.round(rSum / box.length);
+                        const g = Math.round(gSum / box.length);
+                        const b = Math.round(bSum / box.length);
+                        palette[i * 3] = r;
+                        palette[i * 3 + 1] = g;
+                        palette[i * 3 + 2] = b;
+                        paletteRGB.push([r, g, b]);
+                    } else {
+                        paletteRGB.push([0, 0, 0]);
+                    }
+                }
+                return { palette, paletteRGB };
+            }
+
+            _findNearestInPalette(r, g, b, paletteRGB, cache) {
+                const key = ((r >> 1) << 14) | ((g >> 1) << 7) | (b >> 1);
+                const cached = cache.get(key);
+                if (cached !== undefined) return cached;
+
+                let bestIdx = 0;
+                let bestDist = Infinity;
+                for (let i = 0; i < paletteRGB.length; i++) {
+                    const c = paletteRGB[i];
+                    const dr = r - c[0];
+                    const dg = g - c[1];
+                    const db = b - c[2];
+                    // Distance perceptuelle (sensibilité humaine plus forte sur le vert)
+                    const dist = dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114;
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestIdx = i;
+                        if (dist === 0) break;
+                    }
+                }
+                cache.set(key, bestIdx);
+                return bestIdx;
+            }
+
+            _writeString(str) {
+                for (let i = 0; i < str.length; i++) {
+                    this.bytes.push(str.charCodeAt(i));
+                }
+            }
+
+            _writeShort(val) {
+                this.bytes.push(val & 0xFF, (val >> 8) & 0xFF);
+            }
+
+            start() {
+                // Header GIF89a
+                this._writeString("GIF89a");
+                // Logical Screen Descriptor
+                this._writeShort(this.width);
+                this._writeShort(this.height);
+                // Pas de palette globale (0x70) : chaque image embarque sa propre palette HD de 256 couleurs
+                this.bytes.push(0x70, 0x00, 0x00);
+                // Netscape Application Extension (boucle infinie)
+                this.bytes.push(0x21, 0xFF, 0x0B);
+                this._writeString("NETSCAPE2.0");
+                this.bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+            }
+
+            addFrame(imageData, delayMs) {
+                const delayCentiseconds = Math.max(1, Math.round(delayMs / 10));
+                // Graphic Control Extension
+                this.bytes.push(0x21, 0xF9, 0x04, 0x00);
+                this._writeShort(delayCentiseconds);
+                this.bytes.push(0x00, 0x00);
+
+                const data = imageData.data;
+                const w = this.width;
+                const h = this.height;
+                const pixelCount = w * h;
+
+                // 1. Calcul d'une palette locale adaptée aux vraies couleurs de la photo
+                const { palette, paletteRGB } = this._buildLocalPalette(data, pixelCount);
+
+                // Image Descriptor avec Local Color Table activée (0x87 = 256 couleurs)
+                this.bytes.push(0x2C);
+                this._writeShort(0);
+                this._writeShort(0);
+                this._writeShort(w);
+                this._writeShort(h);
+                this.bytes.push(0x87);
+                for (let i = 0; i < palette.length; i++) {
+                    this.bytes.push(palette[i]);
+                }
+
+                // 2. Quantification avec dithering Floyd-Steinberg doux (force 0.45, erreur plafonnée à ±24)
+                const errBuf = new Float32Array(pixelCount * 3);
+                for (let i = 0, p = 0, e = 0; i < pixelCount; i++, p += 4, e += 3) {
+                    errBuf[e] = data[p];
+                    errBuf[e + 1] = data[p + 1];
+                    errBuf[e + 2] = data[p + 2];
+                }
+
+                const indices = new Uint8Array(pixelCount);
+                const cache = new Map();
+                const ditherStrength = 0.45;
+                const maxErr = 24;
+
+                const clampErr = (val) => Math.max(-maxErr, Math.min(maxErr, val));
+
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const i = y * w + x;
+                        const e = i * 3;
+                        const r = Math.min(255, Math.max(0, Math.round(errBuf[e])));
+                        const g = Math.min(255, Math.max(0, Math.round(errBuf[e + 1])));
+                        const b = Math.min(255, Math.max(0, Math.round(errBuf[e + 2])));
+
+                        const idx = this._findNearestInPalette(r, g, b, paletteRGB, cache);
+                        indices[i] = idx;
+
+                        const pr = paletteRGB[idx][0];
+                        const pg = paletteRGB[idx][1];
+                        const pb = paletteRGB[idx][2];
+                        const er = clampErr((r - pr) * ditherStrength);
+                        const eg = clampErr((g - pg) * ditherStrength);
+                        const eb = clampErr((b - pb) * ditherStrength);
+
+                        if (x + 1 < w) {
+                            const n = e + 3;
+                            errBuf[n] += er * 0.4375;
+                            errBuf[n + 1] += eg * 0.4375;
+                            errBuf[n + 2] += eb * 0.4375;
+                        }
+                        if (y + 1 < h) {
+                            if (x > 0) {
+                                const n = e + (w - 1) * 3;
+                                errBuf[n] += er * 0.1875;
+                                errBuf[n + 1] += eg * 0.1875;
+                                errBuf[n + 2] += eb * 0.1875;
+                            }
+                            const n2 = e + w * 3;
+                            errBuf[n2] += er * 0.3125;
+                            errBuf[n2 + 1] += eg * 0.3125;
+                            errBuf[n2 + 2] += eb * 0.3125;
+                            if (x + 1 < w) {
+                                const n3 = e + (w + 1) * 3;
+                                errBuf[n3] += er * 0.0625;
+                                errBuf[n3 + 1] += eg * 0.0625;
+                                errBuf[n3 + 2] += eb * 0.0625;
+                            }
+                        }
+                    }
+                }
+
+                // Encodage LZW
+                this._writeLZW(indices, 8);
+            }
+
+            _writeLZW(indices, minCodeSize) {
+                this.bytes.push(minCodeSize);
+                const clearCode = 1 << minCodeSize;
+                const eoiCode = clearCode + 1;
+                let codeSize = minCodeSize + 1;
+                let nextCode = eoiCode + 1;
+                let maxCode = 1 << codeSize;
+
+                let bitBuffer = 0;
+                let bitCount = 0;
+                let subBlock = [];
+
+                const flushSubBlock = () => {
+                    if (subBlock.length > 0) {
+                        this.bytes.push(subBlock.length);
+                        for (let i = 0; i < subBlock.length; i++) {
+                            this.bytes.push(subBlock[i]);
+                        }
+                        subBlock = [];
+                    }
+                };
+
+                const emit = (code) => {
+                    bitBuffer |= code << bitCount;
+                    bitCount += codeSize;
+                    while (bitCount >= 8) {
+                        subBlock.push(bitBuffer & 0xFF);
+                        if (subBlock.length === 255) flushSubBlock();
+                        bitBuffer >>= 8;
+                        bitCount -= 8;
+                    }
+                };
+
+                const dict = new Map();
+                emit(clearCode);
+
+                let prefix = indices[0];
+                for (let i = 1; i < indices.length; i++) {
+                    const k = indices[i];
+                    const key = (prefix << 8) | k;
+                    if (dict.has(key)) {
+                        prefix = dict.get(key);
+                    } else {
+                        emit(prefix);
+                        if (nextCode < 4096) {
+                            dict.set(key, nextCode++);
+                            if (nextCode > maxCode && codeSize < 12) {
+                                codeSize++;
+                                maxCode = 1 << codeSize;
+                            }
+                        } else {
+                            emit(clearCode);
+                            dict.clear();
+                            codeSize = minCodeSize + 1;
+                            nextCode = eoiCode + 1;
+                            maxCode = 1 << codeSize;
+                        }
+                        prefix = k;
+                    }
+                }
+                emit(prefix);
+                emit(eoiCode);
+
+                if (bitCount > 0) {
+                    subBlock.push(bitBuffer & 0xFF);
+                }
+                flushSubBlock();
+                this.bytes.push(0x00); // Block terminator
+            }
+
+            finish() {
+                this.bytes.push(0x3B); // GIF Trailer
+                return new Blob([new Uint8Array(this.bytes)], { type: 'image/gif' });
+            }
+        }
+
+        /* =========================================================================
+         * 2. ÉTAT DE L'APPLICATION
+         * ========================================================================= */
+        let rooms = [];
+        const settings = {
+            format: '640x480',      // '640x480', '800x600', '1080x1080'
+            transition: 'cut',      // 'cut' par défaut pour des photos nettes sans reflets
+            duration: 1.5,          // en secondes
+            transDuration: 0.7,     // durée de transition en secondes
+            showOverlay: true
+        };
+
+        const FORMAT_DIMS = {
+            '640x480': { w: 640, h: 480 },
+            '800x600': { w: 800, h: 600 },
+            '1080x1080': { w: 1080, h: 1080 }
+        };
+
+        let isPlaying = true;
+        let previewRafId = null;
+        let previewStartTime = null;
+        let currentGifUrl = null;
+
+        /* =========================================================================
+         * 3. UTILITAIRES D'INTERFACE
+         * ========================================================================= */
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3200);
+        }
+
+        function generateId() {
+            return 'id_' + Math.random().toString(36).substring(2, 9);
+        }
+
+        // Retourne la séquence ordonnée des étapes valides (avec image chargée) pour une pièce
+        function getRoomSteps(room) {
+            const steps = [];
+            if (room.beforeImg) {
+                steps.push({ img: room.beforeImg, label: 'AVANT', kind: 'before' });
+            }
+            const loadedIntermediates = (room.intermediates || []).filter(s => s.img);
+            loadedIntermediates.forEach((step, idx) => {
+                const customName = (step.name || '').trim();
+                const label = customName
+                    ? `Étape ${idx + 1}/${loadedIntermediates.length} : ${customName}`
+                    : `Étape ${idx + 1}/${loadedIntermediates.length}`;
+                steps.push({ img: step.img, label: label, kind: 'step' });
+            });
+            if (room.afterImg) {
+                steps.push({ img: room.afterImg, label: 'APRÈS', kind: 'after' });
+            }
+            return steps;
+        }
+
+        function getValidRooms() {
+            return rooms.filter(r => getRoomSteps(r).length >= 2);
+        }
+
+        /* =========================================================================
+         * 4. GESTION DES PIÈCES ET ÉTAPES INTERMÉDIAIRES
+         * ========================================================================= */
+        function addRoom(defaultName = '') {
+            const index = rooms.length + 1;
+            const suggestions = ['Cuisine', 'Salon', 'Salle de bain', 'Chambre', 'Entrée', 'Terrasse'];
+            const name = defaultName || suggestions[(index - 1) % suggestions.length] + (index > suggestions.length ? ` ${index}` : '');
+            
+            rooms.push({
+                id: generateId(),
+                name: name,
+                beforeSrc: null,
+                afterSrc: null,
+                beforeImg: null,
+                afterImg: null,
+                intermediates: []
+            });
+            renderRooms();
+            resetPreviewTimer();
+        }
+
+        function addIntermediateStep(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            if (!room.intermediates) room.intermediates = [];
+            room.intermediates.push({
+                id: generateId(),
+                name: '',
+                src: null,
+                img: null
+            });
+            renderRooms();
+            resetPreviewTimer();
+        }
+
+        function removeIntermediateStep(roomId, stepId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            room.intermediates = room.intermediates.filter(s => s.id !== stepId);
+            renderRooms();
+            resetPreviewTimer();
+        }
+
+        function moveIntermediateStep(roomId, stepIndex, direction) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            const newIndex = stepIndex + direction;
+            if (newIndex < 0 || newIndex >= room.intermediates.length) return;
+            const temp = room.intermediates[stepIndex];
+            room.intermediates[stepIndex] = room.intermediates[newIndex];
+            room.intermediates[newIndex] = temp;
+            renderRooms();
+            resetPreviewTimer();
+        }
+
+        function updateIntermediateStepName(roomId, stepId, value) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            const step = room.intermediates.find(s => s.id === stepId);
+            if (step) step.name = value;
+        }
+
+        function removeRoom(id) {
+            rooms = rooms.filter(r => r.id !== id);
+            renderRooms();
+            resetPreviewTimer();
+        }
+
+        function moveRoom(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= rooms.length) return;
+            const temp = rooms[index];
+            rooms[index] = rooms[newIndex];
+            rooms[newIndex] = temp;
+            renderRooms();
+            resetPreviewTimer();
+        }
+
+        function updateRoomName(id, value) {
+            const room = rooms.find(r => r.id === id);
+            if (room) room.name = value;
+        }
+
+        function handleFileSelect(roomId, type, file, stepId = null) {
+            if (!file || !file.type.startsWith('image/')) {
+                showToast("Veuillez sélectionner un fichier image valide.");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const room = rooms.find(r => r.id === roomId);
+                    if (room) {
+                        if (type === 'before') {
+                            room.beforeSrc = e.target.result;
+                            room.beforeImg = img;
+                        } else if (type === 'after') {
+                            room.afterSrc = e.target.result;
+                            room.afterImg = img;
+                        } else if (type === 'step' && stepId) {
+                            const step = room.intermediates.find(s => s.id === stepId);
+                            if (step) {
+                                step.src = e.target.result;
+                                step.img = img;
+                            }
+                        }
+                        renderRooms();
+                        resetPreviewTimer();
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderRooms() {
+            const container = document.getElementById('rooms-container');
+            const emptyState = document.getElementById('empty-state');
+            document.getElementById('room-count').textContent = rooms.length;
+
+            if (rooms.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            container.innerHTML = rooms.map((room, index) => {
+                const intermediates = room.intermediates || [];
+                return `
+                <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 transition-all hover:border-stone-300">
+                    <!-- En-tête de la carte pièce -->
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center space-x-2 flex-1 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-stone-100 text-stone-500 text-xs font-semibold flex items-center justify-center shrink-0">
+                                ${index + 1}
+                            </span>
+                            <input type="text" value="${room.name.replace(/"/g, '&quot;')}" 
+                                oninput="updateRoomName('${room.id}', this.value)"
+                                placeholder="Nom de la pièce"
+                                class="text-sm font-semibold text-stone-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-amber-600 focus:outline-none px-1 py-0.5 w-full transition-colors">
+                        </div>
+                        <div class="flex items-center space-x-1 shrink-0">
+                            <button onclick="moveRoom(${index}, -1)" ${index === 0 ? 'disabled' : ''} 
+                                class="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg disabled:opacity-30 transition-colors" title="Monter la pièce">
+                                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="moveRoom(${index}, 1)" ${index === rooms.length - 1 ? 'disabled' : ''} 
+                                class="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg disabled:opacity-30 transition-colors" title="Descendre la pièce">
+                                <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="removeRoom('${room.id}')" 
+                                class="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors ml-1" title="Supprimer la pièce">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Timeline visuelle : Avant -> Étapes intermédiaires -> Après -->
+                    <div class="flex flex-col sm:flex-row sm:items-stretch gap-3 overflow-x-auto pb-2">
+                        <div class="w-full sm:w-44 shrink-0">
+                            ${renderDropZone(room, 'before', 'AVANT')}
+                        </div>
+
+                        ${intermediates.map((step, sIdx) => `
+                            <div class="hidden sm:flex items-center justify-center text-stone-300 shrink-0">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </div>
+                            <div class="w-full sm:w-44 shrink-0 bg-stone-50/80 border border-stone-200 rounded-xl p-2 flex flex-col gap-2">
+                                ${renderStepDropZone(room, step, sIdx)}
+                                <input type="text" value="${(step.name || '').replace(/"/g, '&quot;')}"
+                                    oninput="updateIntermediateStepName('${room.id}', '${step.id}', this.value)"
+                                    placeholder="Nom (ex: Peinture)"
+                                    class="w-full text-[11px] bg-white border border-stone-200 rounded-lg px-2 py-1 focus:outline-none focus:border-amber-600 text-stone-800">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-1">
+                                        <button onclick="moveIntermediateStep('${room.id}', ${sIdx}, -1)" ${sIdx === 0 ? 'disabled' : ''}
+                                            class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-200 rounded disabled:opacity-30 transition-colors" title="Déplacer à gauche">
+                                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button onclick="moveIntermediateStep('${room.id}', ${sIdx}, 1)" ${sIdx === intermediates.length - 1 ? 'disabled' : ''}
+                                            class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-200 rounded disabled:opacity-30 transition-colors" title="Déplacer à droite">
+                                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                    <button onclick="removeIntermediateStep('${room.id}', '${step.id}')"
+                                        class="p-1 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors" title="Supprimer cette étape">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+
+                        <div class="hidden sm:flex items-center justify-center text-stone-300 shrink-0">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </div>
+
+                        <div class="w-full sm:w-44 shrink-0">
+                            ${renderDropZone(room, 'after', 'APRÈS')}
+                        </div>
+                    </div>
+
+                    <!-- Bouton Ajouter une étape intermédiaire -->
+                    <div class="mt-2 pt-2 border-t border-stone-100 flex items-center justify-between">
+                        <span class="text-[11px] text-stone-400">
+                            ${intermediates.length} étape${intermediates.length > 1 ? 's' : ''} intermédiaire${intermediates.length > 1 ? 's' : ''}
+                        </span>
+                        <button onclick="addIntermediateStep('${room.id}')"
+                            class="inline-flex items-center px-2.5 py-1.5 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200/60 rounded-lg transition-colors">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 mr-1"></i>
+                            Ajouter une étape intermédiaire
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+
+            lucide.createIcons();
+
+            container.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drop-zone-active');
+                });
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drop-zone-active');
+                });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drop-zone-active');
+                    const file = e.dataTransfer.files[0];
+                    const roomId = zone.dataset.roomId;
+                    const type = zone.dataset.type;
+                    const stepId = zone.dataset.stepId || null;
+                    handleFileSelect(roomId, type, file, stepId);
+                });
+            });
+        }
+
+        function renderStepDropZone(room, step, sIdx) {
+            const inputId = `file-${room.id}-step-${step.id}`;
+            return `
+                <div class="drop-zone relative group border-2 border-dashed ${step.src ? 'border-stone-200' : 'border-stone-300'} rounded-lg overflow-hidden bg-white aspect-[4/3] flex flex-col items-center justify-center cursor-pointer transition-all hover:border-amber-500"
+                     data-room-id="${room.id}" data-type="step" data-step-id="${step.id}"
+                     onclick="document.getElementById('${inputId}').click()">
+                    <input type="file" id="${inputId}" accept="image/*" class="hidden"
+                           onchange="handleFileSelect('${room.id}', 'step', this.files[0], '${step.id}')">
+                    ${step.src ? `
+                        <img src="${step.src}" class="w-full h-full object-cover" alt="Étape ${sIdx + 1}">
+                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                            <span class="opacity-0 group-hover:opacity-100 bg-white/90 text-stone-900 text-[11px] font-medium px-2 py-1 rounded-md shadow-sm transition-opacity">
+                                Changer
+                            </span>
+                        </div>
+                    ` : `
+                        <div class="text-center p-1.5">
+                            <i data-lucide="upload-cloud" class="w-5 h-5 mx-auto text-stone-400 mb-0.5"></i>
+                            <span class="block text-[10px] font-medium text-stone-500">Photo étape</span>
+                        </div>
+                    `}
+                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-sky-700 text-white shadow-sm">
+                        ÉTAPE ${sIdx + 1}
+                    </span>
+                </div>
+            `;
+        }
+
+        function renderDropZone(room, type, label) {
+            const src = type === 'before' ? room.beforeSrc : room.afterSrc;
+            const badgeColor = type === 'before' ? 'bg-stone-800 text-white' : 'bg-amber-600 text-white';
+
+            return `
+                <div class="drop-zone relative group border-2 border-dashed ${src ? 'border-stone-200' : 'border-stone-300'} rounded-xl overflow-hidden bg-stone-50 aspect-[4/3] flex flex-col items-center justify-center cursor-pointer transition-all hover:border-amber-500"
+                     data-room-id="${room.id}" data-type="${type}"
+                     onclick="document.getElementById('file-${room.id}-${type}').click()">
+                    
+                    <input type="file" id="file-${room.id}-${type}" accept="image/*" class="hidden"
+                           onchange="handleFileSelect('${room.id}', '${type}', this.files[0])">
+                    
+                    ${src ? `
+                        <img src="${src}" class="w-full h-full object-cover" alt="${label}">
+                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                            <span class="opacity-0 group-hover:opacity-100 bg-white/90 text-stone-900 text-xs font-medium px-2.5 py-1.5 rounded-lg shadow-sm transition-opacity">
+                                Changer
+                            </span>
+                        </div>
+                    ` : `
+                        <div class="text-center p-2">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 mx-auto text-stone-400 mb-1"></i>
+                            <span class="block text-[11px] font-medium text-stone-600">Glisser ou cliquer</span>
+                        </div>
+                    `}
+                    <span class="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold tracking-wider rounded-md shadow-sm ${badgeColor}">
+                        ${label}
+                    </span>
+                </div>
+            `;
+        }
+
+        /* =========================================================================
+         * 5. DESSIN D'UNE FRAME (Utilisé par l'aperçu ET l'export GIF / PNG)
+         * ========================================================================= */
+        function drawImageCover(ctx, img, w, h) {
+            const imgRatio = img.width / img.height;
+            const canvasRatio = w / h;
+            let drawW, drawH, offsetX, offsetY;
+
+            if (imgRatio > canvasRatio) {
+                drawH = h;
+                drawW = img.width * (h / img.height);
+                offsetX = (w - drawW) / 2;
+                offsetY = 0;
+            } else {
+                drawW = w;
+                drawH = img.height * (w / img.width);
+                offsetX = 0;
+                offsetY = (h - drawH) / 2;
+            }
+            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        }
+
+        function drawOverlay(ctx, w, h, roomName, stateLabel, kind = 'before') {
+            if (!settings.showOverlay) return;
+            const text = `${roomName.toUpperCase()} — ${stateLabel}`;
+            ctx.save();
+            const fontSize = Math.max(13, Math.round(w * 0.032));
+            ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+            const metrics = ctx.measureText(text);
+            const padX = Math.round(fontSize * 0.9);
+            const padY = Math.round(fontSize * 0.5);
+            const boxW = Math.min(w - 20, metrics.width + padX * 2);
+            const boxH = fontSize + padY * 2;
+            const x = Math.round((w - boxW) / 2);
+            const y = h - boxH - Math.round(h * 0.05);
+
+            if (kind === 'after') {
+                ctx.fillStyle = 'rgba(180, 83, 9, 0.88)';
+            } else if (kind === 'step') {
+                ctx.fillStyle = 'rgba(3, 105, 161, 0.86)';
+            } else {
+                ctx.fillStyle = 'rgba(28, 25, 23, 0.80)';
+            }
+            ctx.beginPath();
+            ctx.roundRect(x, y, boxW, boxH, boxH / 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, w / 2, y + boxH / 2 + 1, boxW - padX);
+            ctx.restore();
+        }
+
+        function drawTransitionFrame(ctx, w, h, roomName, fromStep, toStep, progress, transitionType) {
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(0, 0, w, h);
+
+            if (!toStep || transitionType === 'cut' || progress <= 0) {
+                drawImageCover(ctx, fromStep.img, w, h);
+                drawOverlay(ctx, w, h, roomName, fromStep.label, fromStep.kind);
+            } else if (progress >= 1) {
+                drawImageCover(ctx, toStep.img, w, h);
+                drawOverlay(ctx, w, h, roomName, toStep.label, toStep.kind);
+            } else if (transitionType === 'crossfade') {
+                drawImageCover(ctx, fromStep.img, w, h);
+                ctx.save();
+                ctx.globalAlpha = progress;
+                drawImageCover(ctx, toStep.img, w, h);
+                ctx.restore();
+                const active = progress < 0.5 ? fromStep : toStep;
+                drawOverlay(ctx, w, h, roomName, active.label, active.kind);
+            } else if (transitionType === 'wipe') {
+                drawImageCover(ctx, fromStep.img, w, h);
+                const splitX = Math.round(w * progress);
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, splitX, h);
+                ctx.clip();
+                drawImageCover(ctx, toStep.img, w, h);
+                ctx.restore();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(splitX - 2, 0, 4, h);
+                const active = progress < 0.5 ? fromStep : toStep;
+                drawOverlay(ctx, w, h, roomName, active.label, active.kind);
+            }
+        }
+
+        /* =========================================================================
+         * 6. BOUCLE D'APERÇU EN TEMPS RÉEL
+         * ========================================================================= */
+        function resetPreviewTimer() {
+            previewStartTime = performance.now();
+            updateCanvasDimensions();
+        }
+
+        function updateCanvasDimensions() {
+            const canvas = document.getElementById('preview-canvas');
+            const dim = FORMAT_DIMS[settings.format];
+            canvas.width = dim.w;
+            canvas.height = dim.h;
+            document.getElementById('preview-format-badge').textContent = settings.format.replace('x', '×');
+        }
+
+        function buildTimelineSegments() {
+            const validRooms = getValidRooms();
+            const segments = [];
+            const holdMs = settings.duration * 1000;
+            const transMs = settings.transition === 'cut' ? 0 : settings.transDuration * 1000;
+
+            for (const room of validRooms) {
+                const steps = getRoomSteps(room);
+                for (let i = 0; i < steps.length; i++) {
+                    segments.push({
+                        type: 'hold',
+                        duration: holdMs,
+                        roomName: room.name,
+                        fromStep: steps[i],
+                        toStep: null
+                    });
+                    if (i < steps.length - 1 && transMs > 0) {
+                        segments.push({
+                            type: 'trans',
+                            duration: transMs,
+                            roomName: room.name,
+                            fromStep: steps[i],
+                            toStep: steps[i + 1]
+                        });
+                    }
+                }
+            }
+            return segments;
+        }
+
+        function previewLoop(now) {
+            const segments = buildTimelineSegments();
+            const canvas = document.getElementById('preview-canvas');
+            const ctx = canvas.getContext('2d');
+            const placeholder = document.getElementById('preview-placeholder');
+            const label = document.getElementById('preview-label');
+
+            if (segments.length === 0) {
+                placeholder.classList.remove('hidden');
+                label.textContent = "Ajoutez au moins 2 photos dans une pièce";
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            } else {
+                placeholder.classList.add('hidden');
+                if (!previewStartTime) previewStartTime = now;
+
+                const totalCycleMs = segments.reduce((sum, s) => sum + s.duration, 0);
+
+                if (isPlaying && totalCycleMs > 0) {
+                    let elapsed = (now - previewStartTime) % totalCycleMs;
+                    let activeSeg = segments[0];
+                    for (const seg of segments) {
+                        if (elapsed < seg.duration) {
+                            activeSeg = seg;
+                            break;
+                        }
+                        elapsed -= seg.duration;
+                    }
+
+                    if (activeSeg.type === 'hold') {
+                        drawTransitionFrame(ctx, canvas.width, canvas.height, activeSeg.roomName, activeSeg.fromStep, null, 0, settings.transition);
+                        label.textContent = `${activeSeg.roomName} — ${activeSeg.fromStep.label}`;
+                    } else {
+                        const t = elapsed / activeSeg.duration;
+                        drawTransitionFrame(ctx, canvas.width, canvas.height, activeSeg.roomName, activeSeg.fromStep, activeSeg.toStep, t, settings.transition);
+                        label.textContent = `${activeSeg.roomName} — Transition vers ${activeSeg.toStep.label}`;
+                    }
+                }
+            }
+            previewRafId = requestAnimationFrame(previewLoop);
+        }
+
+        /* =========================================================================
+         * 7. GÉNÉRATION DU GIF ET EXPORT PNG
+         * ========================================================================= */
+        async function generateGIF() {
+            const validRooms = getValidRooms();
+            if (validRooms.length === 0) {
+                showToast("Veuillez ajouter au moins une pièce avec 2 photos (Avant / Étape / Après).");
+                return;
+            }
+
+            const btn = document.getElementById('btn-generate');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressStatus = document.getElementById('progress-status');
+            const resultContainer = document.getElementById('result-container');
+
+            btn.disabled = true;
+            progressContainer.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+            progressStatus.textContent = 'Préparation des images...';
+
+            const dim = FORMAT_DIMS[settings.format];
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = dim.w;
+            offCanvas.height = dim.h;
+            const ctx = offCanvas.getContext('2d');
+
+            const encoder = new SimpleGIFEncoder(dim.w, dim.h);
+            encoder.start();
+
+            const frames = [];
+            const holdMs = Math.round(settings.duration * 1000);
+            const transTotalMs = Math.round(settings.transDuration * 1000);
+            const transSteps = settings.transition === 'cut' ? 0 : 8;
+            const transStepMs = transSteps > 0 ? Math.max(40, Math.round(transTotalMs / transSteps)) : 0;
+
+            for (const room of validRooms) {
+                const steps = getRoomSteps(room);
+                for (let i = 0; i < steps.length; i++) {
+                    frames.push({
+                        roomName: room.name,
+                        fromStep: steps[i],
+                        toStep: null,
+                        progress: 0,
+                        delay: holdMs
+                    });
+                    if (i < steps.length - 1 && transSteps > 0) {
+                        for (let s = 1; s < transSteps; s++) {
+                            frames.push({
+                                roomName: room.name,
+                                fromStep: steps[i],
+                                toStep: steps[i + 1],
+                                progress: s / transSteps,
+                                delay: transStepMs
+                            });
+                        }
+                    }
+                }
+            }
+
+            for (let i = 0; i < frames.length; i++) {
+                const f = frames[i];
+                drawTransitionFrame(ctx, dim.w, dim.h, f.roomName, f.fromStep, f.toStep, f.progress, settings.transition);
+                const imgData = ctx.getImageData(0, 0, dim.w, dim.h);
+                encoder.addFrame(imgData, f.delay);
+
+                const pct = Math.round(((i + 1) / frames.length) * 100);
+                progressBar.style.width = `${pct}%`;
+                progressPercent.textContent = `${pct}%`;
+                progressStatus.textContent = `Encodage image ${i + 1}/${frames.length}...`;
+
+                await new Promise(r => setTimeout(r, 10));
+            }
+
+            const blob = encoder.finish();
+            if (currentGifUrl) URL.revokeObjectURL(currentGifUrl);
+            currentGifUrl = URL.createObjectURL(blob);
+
+            document.getElementById('result-gif-img').src = currentGifUrl;
+            document.getElementById('btn-download-gif').href = currentGifUrl;
+            document.getElementById('gif-size-badge').textContent = `${(blob.size / 1024).toFixed(0)} Ko`;
+
+            progressStatus.textContent = 'Terminé !';
+            resultContainer.classList.remove('hidden');
+            btn.disabled = false;
+            showToast("Votre GIF animé a été généré avec succès !");
+        }
+
+        async function exportSequencePhotos() {
+            const validRooms = getValidRooms();
+            if (validRooms.length === 0) {
+                showToast("Veuillez ajouter au moins une pièce avec 2 photos.");
+                return;
+            }
+
+            const dim = FORMAT_DIMS[settings.format];
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = dim.w;
+            offCanvas.height = dim.h;
+            const ctx = offCanvas.getContext('2d');
+
+            let count = 0;
+            for (const room of validRooms) {
+                const steps = getRoomSteps(room);
+                for (let i = 0; i < steps.length; i++) {
+                    const step = steps[i];
+                    drawTransitionFrame(ctx, dim.w, dim.h, room.name, step, null, 0, 'cut');
+                    const dataUrl = offCanvas.toDataURL('image/png');
+                    const a = document.createElement('a');
+                    const safeRoom = room.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    a.href = dataUrl;
+                    a.download = `${safeRoom}-${i + 1}-${step.kind}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    count++;
+                    await new Promise(r => setTimeout(r, 150));
+                }
+            }
+            showToast(`${count} photos HD (PNG) exportées avec succès !`);
+        }
+
+        /* =========================================================================
+         * 8. GÉNÉRATEUR D'EXEMPLES (DÉMO)
+         * ========================================================================= */
+        function createDemoImage(title, stage, colors) {
+            return new Promise((resolve) => {
+                const c = document.createElement('canvas');
+                c.width = 640;
+                c.height = 480;
+                const ctx = c.getContext('2d');
+
+                // Fond mural dégradé
+                const grad = ctx.createLinearGradient(0, 0, 0, 340);
+                grad.addColorStop(0, colors[0]);
+                grad.addColorStop(1, colors[1]);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 640, 340);
+
+                // Sol
+                ctx.fillStyle = stage === 'after' ? '#a16207' : '#78716c';
+                ctx.fillRect(0, 340, 640, 140);
+
+                if (title === 'Cuisine') {
+                    if (stage === 'before') {
+                        ctx.fillStyle = '#e5e7eb';
+                        ctx.fillRect(80, 230, 480, 110);
+                        ctx.fillStyle = '#9ca3af';
+                        ctx.fillRect(80, 110, 300, 70);
+                    } else if (stage === 'step1') {
+                        // Placo / électricité
+                        ctx.fillStyle = '#f3f4f6';
+                        ctx.fillRect(60, 100, 520, 240);
+                        ctx.strokeStyle = '#ef4444';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.moveTo(180, 260); ctx.lineTo(180, 340); ctx.stroke();
+                        ctx.strokeStyle = '#3b82f6';
+                        ctx.beginPath(); ctx.moveTo(200, 260); ctx.lineTo(200, 340); ctx.stroke();
+                    } else if (stage === 'step2') {
+                        // Pose meubles bruts
+                        ctx.fillStyle = '#57534e';
+                        ctx.fillRect(60, 220, 520, 120);
+                        ctx.fillStyle = '#78716c';
+                        ctx.fillRect(60, 100, 340, 70);
+                    } else {
+                        // Cuisine finie
+                        ctx.fillStyle = '#1c1917';
+                        ctx.fillRect(60, 220, 520, 120);
+                        ctx.fillStyle = '#f5f5f4';
+                        ctx.fillRect(60, 205, 520, 15);
+                        ctx.fillStyle = '#292524';
+                        ctx.fillRect(60, 100, 340, 70);
+                        ctx.fillStyle = '#fef08a';
+                        [160, 320, 480].forEach(x => {
+                            ctx.beginPath(); ctx.arc(x, 35, 10, 0, Math.PI * 2); ctx.fill();
+                        });
+                    }
+                } else {
+                    if (stage === 'before') {
+                        ctx.fillStyle = '#6b7280';
+                        ctx.beginPath(); ctx.roundRect(140, 240, 360, 100, 16); ctx.fill();
+                    } else if (stage === 'step1') {
+                        // Rouleau / peinture
+                        ctx.fillStyle = '#fde68a';
+                        ctx.fillRect(100, 80, 440, 260);
+                        ctx.fillStyle = '#b45309';
+                        ctx.fillRect(280, 180, 80, 24);
+                    } else {
+                        // Salon fini
+                        ctx.fillStyle = '#b45309';
+                        ctx.beginPath(); ctx.roundRect(140, 240, 360, 100, 16); ctx.fill();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(240, 90, 160, 100);
+                        ctx.fillStyle = '#d97706';
+                        ctx.beginPath(); ctx.arc(320, 140, 30, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+
+                const stageText = stage === 'before' ? 'EXEMPLE AVANT'
+                    : stage === 'after' ? 'EXEMPLE APRÈS'
+                    : stage === 'step1' ? 'EXEMPLE CHANTIER 1'
+                    : 'EXEMPLE CHANTIER 2';
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                ctx.font = 'bold 20px Inter, sans-serif';
+                ctx.fillText(stageText, 24, 40);
+
+                const dataUrl = c.toDataURL('image/jpeg', 0.9);
+                const img = new Image();
+                img.onload = () => resolve({ src: dataUrl, img });
+                img.src = dataUrl;
+            });
+        }
+
+        async function loadDemo() {
+            const kBefore = await createDemoImage('Cuisine', 'before', ['#d6d3d1', '#a8a29e']);
+            const kStep1 = await createDemoImage('Cuisine', 'step1', ['#e7e5e4', '#d6d3d1']);
+            const kStep2 = await createDemoImage('Cuisine', 'step2', ['#f5f5f4', '#d6d3d1']);
+            const kAfter = await createDemoImage('Cuisine', 'after', ['#fafaf9', '#e7e5e4']);
+
+            const sBefore = await createDemoImage('Salon', 'before', ['#cbd5e1', '#94a3b8']);
+            const sStep1 = await createDemoImage('Salon', 'step1', ['#fef3c7', '#fde68a']);
+            const sAfter = await createDemoImage('Salon', 'after', ['#fffbeb', '#fef3c7']);
+
+            rooms = [
+                {
+                    id: generateId(),
+                    name: 'Cuisine',
+                    beforeSrc: kBefore.src,
+                    afterSrc: kAfter.src,
+                    beforeImg: kBefore.img,
+                    afterImg: kAfter.img,
+                    intermediates: [
+                        { id: generateId(), name: 'Placo & Élec', src: kStep1.src, img: kStep1.img },
+                        { id: generateId(), name: 'Pose meubles', src: kStep2.src, img: kStep2.img }
+                    ]
+                },
+                {
+                    id: generateId(),
+                    name: 'Salon',
+                    beforeSrc: sBefore.src,
+                    afterSrc: sAfter.src,
+                    beforeImg: sBefore.img,
+                    afterImg: sAfter.img,
+                    intermediates: [
+                        { id: generateId(), name: 'Peinture', src: sStep1.src, img: sStep1.img }
+                    ]
+                }
+            ];
+
+            renderRooms();
+            resetPreviewTimer();
+            showToast("Exemple chargé avec étapes intermédiaires !");
+        }
+
+        /* =========================================================================
+         * 9. INITIALISATION DES ÉVÉNEMENTS
+         * ========================================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btn-add-room-header').addEventListener('click', () => addRoom());
+            document.getElementById('btn-add-room-inline').addEventListener('click', () => addRoom());
+            document.getElementById('btn-demo').addEventListener('click', loadDemo);
+
+            document.getElementById('btn-play-pause').addEventListener('click', () => {
+                isPlaying = !isPlaying;
+                const icon = document.getElementById('icon-play-pause');
+                const dot = document.getElementById('preview-status-dot');
+                if (isPlaying) {
+                    icon.setAttribute('data-lucide', 'pause');
+                    dot.classList.add('animate-pulse', 'bg-emerald-500');
+                    dot.classList.remove('bg-stone-400');
+                } else {
+                    icon.setAttribute('data-lucide', 'play');
+                    dot.classList.remove('animate-pulse', 'bg-emerald-500');
+                    dot.classList.add('bg-stone-400');
+                }
+                lucide.createIcons();
+            });
+
+            document.querySelectorAll('.format-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.format-btn').forEach(b => {
+                        b.className = 'format-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all';
+                    });
+                    btn.className = 'format-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-900 bg-stone-900 text-white transition-all';
+                    settings.format = btn.dataset.format;
+                    updateCanvasDimensions();
+                });
+            });
+
+            document.querySelectorAll('.transition-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.transition-btn').forEach(b => {
+                        b.className = 'transition-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 transition-all';
+                    });
+                    btn.className = 'transition-btn px-2 py-2 text-xs font-medium rounded-xl border border-stone-900 bg-stone-900 text-white transition-all';
+                    settings.transition = btn.dataset.transition;
+                    resetPreviewTimer();
+                });
+            });
+
+            const slider = document.getElementById('duration-slider');
+            const durVal = document.getElementById('duration-value');
+            slider.addEventListener('input', (e) => {
+                settings.duration = parseFloat(e.target.value);
+                durVal.textContent = `${settings.duration.toFixed(1)} s`;
+                resetPreviewTimer();
+            });
+
+            const transSlider = document.getElementById('trans-duration-slider');
+            const transVal = document.getElementById('trans-duration-value');
+            transSlider.addEventListener('input', (e) => {
+                settings.transDuration = parseFloat(e.target.value);
+                transVal.textContent = `${settings.transDuration.toFixed(1)} s`;
+                resetPreviewTimer();
+            });
+
+            document.getElementById('toggle-overlay').addEventListener('change', (e) => {
+                settings.showOverlay = e.target.checked;
+            });
+
+            document.getElementById('btn-generate').addEventListener('click', generateGIF);
+            document.getElementById('btn-export-photos').addEventListener('click', exportSequencePhotos);
+
+            addRoom('Cuisine');
+            updateCanvasDimensions();
+            previewRafId = requestAnimationFrame(previewLoop);
+        });
+    </script>
+</body>
+</html>
+
